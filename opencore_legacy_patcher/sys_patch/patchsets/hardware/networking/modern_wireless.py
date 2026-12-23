@@ -29,14 +29,20 @@ class ModernWireless(BaseHardware):
         """
         Targeting Modern Wireless
         """
-        return isinstance(self._computer.wifi, device_probe.Broadcom) and (
-            self._computer.wifi.chipset in [
-                device_probe.Broadcom.Chipsets.AirPortBrcm4360,
-                device_probe.Broadcom.Chipsets.AirportBrcmNIC,
-                # they don't have coexistence
-                #device_probe.Broadcom.Chipsets.AirPortBrcmNICThirdParty,
-            ]
-        )
+        if not isinstance(self._computer.wifi, device_probe.Broadcom):
+            return False
+
+        # BCM4355/BCM4364 (AppleBCMWLANBusInterfacePCIe) are native through
+        # Sonoma on T2 models such as MacBookAir8,2, dropped with Sequoia.
+        if self._computer.wifi.chipset == device_probe.Broadcom.Chipsets.AppleBCMWLANBusInterfacePCIe:
+            return self._xnu_major >= os_data.sequoia.value
+
+        return self._computer.wifi.chipset in [
+            device_probe.Broadcom.Chipsets.AirPortBrcm4360,
+            device_probe.Broadcom.Chipsets.AirportBrcmNIC,
+            # they don't have coexistence
+            #device_probe.Broadcom.Chipsets.AirPortBrcmNICThirdParty,
+        ]
 
 
     def native_os(self) -> bool:
